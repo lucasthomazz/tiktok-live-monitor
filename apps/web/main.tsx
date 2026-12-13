@@ -476,6 +476,11 @@ function App() {
               <a className="secondary-button source-link" target="_blank" rel="noreferrer" href={officialLink(checkedHandle)}>
                 <ExternalLink size={16} />Abrir LIVE no TikTok
               </a>}
+            {!statusText && !handleError && <ul className="hero-features" aria-label="O que o painel mostra">
+              <li><span className="tile" data-metric="audiencia"><Users size={16} aria-hidden="true" /></span>Audiência</li>
+              <li><span className="tile" data-metric="comentarios"><MessageCircle size={16} aria-hidden="true" /></span>Chat</li>
+              <li><span className="tile" data-metric="presentes"><Gift size={16} aria-hidden="true" /></span>Presentes</li>
+            </ul>}
           </m.section></LazyMotion>
         </main>}
     </div>
