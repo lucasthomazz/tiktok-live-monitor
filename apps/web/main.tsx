@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownToLine, ArrowRight, ChartNoAxesCombined,
-  ChevronRight, CircleHelp, Ellipsis, ExternalLink, Gift, Heart, MessageCircle, Pause, Play,
+  ChevronRight, CircleHelp, Clock, Ellipsis, ExternalLink, Gift, Heart, LogIn, MessageCircle, Pause, Play,
   Radio, Search, Share2, ShieldCheck, Sparkles, Swords, Trash2, UserPlus,
   Users, X,
 } from 'lucide-react'
@@ -27,21 +27,26 @@ const formatClock = (value: number) => clockFormat.format(new Date(value))
 type Tab = 'overview' | 'chat' | 'session' | 'events'
 
 
-function PanelHeading({ icon, title, action }: { icon: ReactNode, title: string, action?: ReactNode }) {
+function PanelHeading({ title, action }: { title: string, action?: ReactNode }) {
   return <header className="panel-heading">
-    <h2>{icon}{title}</h2>
+    <h2>{title}</h2>
     {action}
   </header>
 }
 
-function MetricCard({ icon, label, value, scope }: {
-  icon: ReactNode, label: string, value: number | null | undefined, scope: string,
+function MetricCard({ name, icon, label, value, scope, waiting }: {
+  name: string, icon: ReactNode, label: string, value: number | null | undefined, scope: string, waiting: boolean,
 }) {
-  return <section className="editorial-metric">
-    <div className="metric-label">{icon}<span>{label}</span></div>
-    <strong aria-label={value == null ? 'Indisponível' : undefined}>{formatNumber(value)}</strong>
-    <small>{value == null ? 'Indisponível' : scope}</small>
+  const missing = waiting ? 'Aguardando dados' : 'Indisponível'
+  return <section className="kpi" data-metric={name}>
+    <div className="kpi-label"><span className="tile">{icon}</span><span>{label}</span></div>
+    <strong aria-label={value == null ? missing : undefined}>{formatNumber(value)}</strong>
+    <small>{value == null ? missing : scope}</small>
   </section>
+}
+
+const eventIcons: Record<string, ReactNode> = {
+  gift: <Gift size={16} />, follow: <UserPlus size={16} />, share: <Share2 size={16} />, sub: <ShieldCheck size={16} />,
 }
 
 function ProfileImage({ url, alternates, onUnavailable, className, name, portrait = false }: {
@@ -50,7 +55,7 @@ function ProfileImage({ url, alternates, onUnavailable, className, name, portrai
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const candidates = [url, ...(alternates ?? [])].filter((link): link is string => !!link?.startsWith('https://'))
   const image = candidates.find(link => !failedUrls.includes(link))
-  const words = name?.trim().replace(/^@/, '').split(/[\s._-]+/u).filter(Boolean) ?? []
+  const words = name?.trim().replace(/^@/, '').split(/[\s._-]+/u).filter(word => /^[\p{L}\p{N}]/u.test(word)) ?? []
   const initials = words.length > 1
     ? [words[0], words[words.length - 1]].map(word => Array.from(word)[0]).join('')
     : Array.from(words[0] ?? '').slice(0, 2).join('')
@@ -82,7 +87,7 @@ function ChatPanel({ chat, selected }: { chat: Snapshot['chat'], selected: boole
   }, [paused, chat, term, selected])
 
   return <section className="chat-panel">
-    <PanelHeading icon={<MessageCircle size={20} />} title="Chat ao vivo" action={<span className="chat-caption">Somente leitura</span>} />
+    <PanelHeading title="Chat ao vivo" action={<span className="caption">Somente leitura</span>} />
     <div className="chat-tools">
       <label className="chat-filter">
         <Search size={15} aria-hidden="true" />
@@ -113,19 +118,8 @@ function ChatPanel({ chat, selected }: { chat: Snapshot['chat'], selected: boole
 
 function EventsPanel({ snapshot }: { snapshot: Snapshot }) {
   return <div className="events-stack">
-    <section className="events-panel">
-      <PanelHeading icon={<Radio size={18} />} title="Eventos recentes" />
-      <div className="events-log">
-        {!snapshot.events.length && <p className="empty-state">Aguardando eventos.</p>}
-        {[...snapshot.events].reverse().map(event => <article className="event-item" key={event.id}>
-          <div className="event-content">{event.image && <ProfileImage url={event.image} className="event-image" />}
-            <div><strong>{event.label}</strong>{event.detail && <p>{event.detail}</p>}</div></div>
-          <time dateTime={new Date(event.at).toISOString()}>{formatClock(event.at)}</time>
-        </article>)}
-      </div>
-    </section>
     {!!snapshot.supporters?.length && <section className="events-panel">
-      <PanelHeading icon={<Gift size={18} />} title="Apoiadores da sessão" />
+      <PanelHeading title="Apoiadores da sessão" />
       <ol className="supporters-list">
         {snapshot.supporters.map(supporter => <li key={supporter.user}>
           <span>{supporter.user}</span>
@@ -134,6 +128,18 @@ function EventsPanel({ snapshot }: { snapshot: Snapshot }) {
         </li>)}
       </ol>
     </section>}
+    <section className="events-panel">
+      <PanelHeading title="Eventos recentes" />
+      <div className="events-log">
+        {!snapshot.events.length && <p className="empty-state">Aguardando eventos.</p>}
+        {[...snapshot.events].reverse().map(event => <article className="event-item" key={event.id}>
+          <div className="event-content">{event.image ? <ProfileImage url={event.image} className="event-image" />
+            : <span className="tile" data-kind={event.id.split(':')[0]}>{eventIcons[event.id.split(':')[0]] ?? <Radio size={16} />}</span>}
+            <div><strong>{event.label}</strong>{event.detail && <p>{event.detail}</p>}</div></div>
+          <time dateTime={new Date(event.at).toISOString()}>{formatClock(event.at)}</time>
+        </article>)}
+      </div>
+    </section>
   </div>
 }
 
@@ -157,7 +163,7 @@ function formatDuration(ms: number) {
 
 function BattlePanel({ battle, now }: { battle: NonNullable<Snapshot['battle']>, now: number }) {
   return <section className="events-panel">
-    <PanelHeading icon={<Swords size={18} />} title="Batalha PK" />
+    <PanelHeading title="Batalha PK" action={<Swords size={18} aria-hidden="true" />} />
     {battle.status && <p>{battle.status}</p>}
     {battle.endsAt != null && <p>Tempo restante {formatDuration(battle.endsAt - now)}</p>}
     <ul className="supporters-list">{battle.participants.map(participant => <li key={participant.user}>
@@ -181,7 +187,9 @@ function weightedAudience(history: Snapshot['history']) {
   return duration > 0 ? total / duration : undefined
 }
 
-function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snapshot, onReset: () => void, onAvatarUnavailable: () => void }) {
+function Dashboard({ snapshot, onReset, onAvatarUnavailable }: {
+  snapshot: Snapshot, onReset: () => void, onAvatarUnavailable: () => void,
+}) {
   const [tab, setTab] = useState<Tab>('overview')
   const [actionsOpen, setActionsOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -223,15 +231,15 @@ function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snaps
     { key: 'audiencia', label: 'Espectadores', icon: <Users size={17} />, value: metrics.viewers, scope: snapshot.status === 'live' ? 'Contagem ao vivo' : 'Última contagem' },
     { key: 'curtidas', label: 'Curtidas', icon: <Heart size={17} />, value: metrics.likes, scope: 'Total da LIVE' },
     { key: 'comentarios', label: 'Comentários', icon: <MessageCircle size={17} />, value: metrics.comments, scope: observed },
-    { key: 'presentes', label: 'Presentes recebidos', icon: <Gift size={17} />, value: metrics.gifts, scope: observed },
+    { key: 'presentes', label: 'Presentes', icon: <Gift size={17} />, value: metrics.gifts, scope: observed },
     { key: 'diamantes', label: 'Diamantes', icon: <Sparkles size={17} />, value: metrics.diamonds, scope: observed },
     { key: 'seguidores', label: 'Novos seguidores', icon: <UserPlus size={17} />, value: metrics.follows, scope: observed },
     { key: 'compartilhamentos', label: 'Compartilhamentos', icon: <Share2 size={17} />, value: metrics.shares, scope: observed },
-    { key: 'entradas', label: 'Entradas', icon: <Users size={17} />, value: metrics.joins, scope: observed },
+    { key: 'entradas', label: 'Entradas', icon: <LogIn size={17} />, value: metrics.joins, scope: observed },
     { key: 'inscricoes', label: 'Inscrições', icon: <ShieldCheck size={17} />, value: metrics.subscriptions, scope: observed },
     { key: 'pico', label: 'Pico de audiência', icon: <ChartNoAxesCombined size={17} />, value: metrics.peakViewers, scope: observed },
     { key: 'media', label: 'Média de audiência', icon: <Activity size={17} />, value: average, scope: 'Intervalos observados no gráfico' },
-    { key: 'comentarios_por_minuto', label: 'Comentários por minuto', icon: <MessageCircle size={17} />, value: commentsPerMinute, scope: 'Por minuto conectado' },
+    { key: 'comentarios_por_minuto', label: 'Comentários por minuto', icon: <Clock size={17} />, value: commentsPerMinute, scope: 'Por minuto conectado' },
   ]
   const exportCSV = () => {
     const data = rows.map(row => [row.key, row.value ?? '', row.scope].join(';')).join('\n')
@@ -248,6 +256,9 @@ function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snaps
     setTab(destination)
     document.getElementById(`nav-${destination}`)?.focus()
   }
+  const waiting = now - snapshot.observedAt < 60_000
+  const headline = rows.filter(row => ['audiencia', 'curtidas', 'comentarios', 'presentes'].includes(row.key))
+  const session = rows.filter(row => ['diamantes', 'seguidores', 'compartilhamentos', 'inscricoes', 'entradas', 'comentarios_por_minuto'].includes(row.key))
   const latestComment = snapshot.chat.at(-1)
   const latestEvent = snapshot.events.at(-1)
   return <main className="editorial-dashboard" data-mobile-tab={tab}>
@@ -259,7 +270,7 @@ function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snaps
           <div className="profile-meta">
             {snapshot.name && <span className="profile-handle">@{snapshot.handle}</span>}
             <span className="profile-status" data-status={snapshot.status}>
-              <Radio size={15} />{statusLabels[snapshot.status]}
+              <i aria-hidden="true" />{statusLabels[snapshot.status]}
               {snapshot.status === 'live' && snapshot.startedAt != null && ` · ${formatDuration(now - snapshot.startedAt)}`}
             </span>
           </div>
@@ -282,12 +293,13 @@ function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snaps
         <button type="button" onClick={exportCSV}><ArrowDownToLine size={15} />Exportar CSV</button>
       </div>
     </header>
-    <div className="headline-metrics"><h2 className="pulse-label"><Activity size={20} />Pulso da LIVE</h2>{rows.slice(0, 3).map(({ key, ...row }) =>
-      <MetricCard key={key} {...row} scope={key === 'comentarios' ? 'Nesta sessão' : row.scope} />)}</div>
     {snapshot.status === 'reconnecting' && <p className="report-alert" role="status">Reconectando. Exibindo as últimas informações recebidas.</p>}
-    <div className="report-overview" id="panel-overview">
-      <Suspense fallback={<section className="chart-panel"><p className="empty-state">Carregando gráfico…</p></section>}>
-        <AudienceChart history={snapshot.history} now={now} summary={{ peak: metrics.peakViewers, average, joins: metrics.joins }} />
+    <div className="report-summary" id="panel-overview">
+    <section className="headline-metrics" aria-label="Números da LIVE">{headline.map(({ key, scope, ...row }) =>
+      <MetricCard key={key} name={key} {...row} waiting={waiting} scope={scope === observed ? 'Nesta sessão' : scope} />)}</section>
+    <div className="report-overview">
+      <Suspense fallback={<section className="chart-panel"><p className="chart-empty">Carregando gráfico…</p></section>}>
+        <AudienceChart history={snapshot.history} now={now} summary={{ peak: metrics.peakViewers, average }} />
       </Suspense>
     </div>
     <div className="mobile-overview-preview">
@@ -302,22 +314,20 @@ function Dashboard({ snapshot, onReset, onAvatarUnavailable }: { snapshot: Snaps
         <ChevronRight aria-hidden="true" size={16} />
       </button>
     </div>
+    </div>
     <div className="editorial-report" data-tab={tab}>
       <div className="report-chat" id="panel-chat"><ChatPanel chat={snapshot.chat} selected={tab === 'chat'} /></div>
       <div className="report-secondary" id="panel-session" role="region" aria-label="Sessão monitorada" tabIndex={0}>
-        <section className="additional-metrics">
-          <PanelHeading icon={<Activity size={20} />} title="Métricas da sessão" />
-          <div className="secondary-metrics">{rows.filter(row => ['presentes', 'diamantes', 'seguidores', 'compartilhamentos', 'inscricoes', 'comentarios_por_minuto'].includes(row.key))
-            .map(({ key, ...row }) => <MetricCard key={key} {...row} scope="Nesta sessão" />)}</div>
-        </section>
-        <section className="session-details">
-          <h2>Detalhes da sessão</h2>
-          <dl>
-            <div><dt>Início da LIVE</dt><dd>{snapshot.startedAt != null ? formatClock(snapshot.startedAt) : 'Indisponível'}</dd></div>
-            <div><dt>Monitoramento</dt><dd>{formatDuration(now - snapshot.observedAt)}</dd></div>
-            {snapshot.connectionMs !== undefined && <div><dt>Tempo de conexão</dt><dd>{formatNumber(snapshot.connectionMs / 1000)} s</dd></div>}
-          </dl>
-        </section>
+        <PanelHeading title="Métricas da sessão" action={<span className="caption">Desde o início do monitoramento</span>} />
+        <dl className="metric-list">{session.map(row => <div key={row.key}>
+          <dt><span className="tile" data-metric={row.key}>{row.icon}</span>{row.label}</dt>
+          <dd data-missing={row.value == null || undefined}>{row.value == null ? (waiting ? 'Aguardando' : 'Indisponível') : formatNumber(row.value)}</dd>
+        </div>)}</dl>
+        <dl className="session-details" aria-label="Detalhes da sessão">
+          <div><dt>Início da LIVE</dt><dd>{snapshot.startedAt != null ? formatClock(snapshot.startedAt) : 'Indisponível'}</dd></div>
+          <div><dt>Monitorando há</dt><dd>{formatDuration(now - snapshot.observedAt)}</dd></div>
+          {snapshot.connectionMs !== undefined && <div><dt>Conexão em</dt><dd>{formatNumber(snapshot.connectionMs / 1000)} s</dd></div>}
+        </dl>
       </div>
       <div className="report-events" id="panel-events" role="region" aria-label="Eventos e apoiadores" tabIndex={0}>
         {snapshot.battle && <BattlePanel battle={snapshot.battle} now={now} />}
@@ -427,7 +437,7 @@ function App() {
   const statusText = feedback || (snapshot && (snapshot.message ?? statusLabels[snapshot.status]))
 
   return <>
-    <Ambient />
+    {!visibleDashboard && <Ambient />}
     <div className="app-shell" data-view={visibleDashboard ? 'dashboard' : 'entry'}>
       {visibleDashboard ? <Dashboard key={snapshot.roomId ?? snapshot.handle} snapshot={snapshot} onReset={reset} onAvatarUnavailable={() => socketRef.current?.emit('monitor:refresh-avatar')} /> :
         <main className="hero">

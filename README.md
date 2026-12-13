@@ -170,8 +170,10 @@ tiktok-live-monitor/
 │   └── web/
 │       ├── main.tsx        # Aplicação React do painel de monitoramento
 │       ├── AudienceChart.tsx # Gráfico de audiência (Recharts) com lazy loading
-│       ├── Ambient.tsx     # Fundo animado com OGL / Shaders e motion safety
-│       └── glass.ts        # Efeitos visuais e componentes de suporte
+│       ├── Ambient.tsx     # Fundo animado da tela inicial
+│       ├── glass.ts        # Desenho do fundo em WebGL
+│       ├── style.css       # Paleta, vidro e tela inicial
+│       └── panel.css       # Layout do painel no computador e no celular
 ├── docs/
 │   ├── README.md           # Índice de documentação adicional
 │   └── TIKTOK_LIVE_CONNECTOR.md # Integração do Euler e escopo do painel

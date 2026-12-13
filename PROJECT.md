@@ -4,7 +4,7 @@
 
 A entrada tem um campo **@usuário** e o botão **Monitorar LIVE**. O status é consultado no envio. Uma LIVE pública ativa abre o painel. Para um perfil offline, mostrar **Este perfil não está ao vivo** e **Consultar novamente**. Para falhas e capacidade esgotada, usar mensagens próprias. Após o fim da LIVE, fechar a sessão, descartar seus dados e voltar à busca com o aviso **LIVE encerrada**.
 
-O painel começa com criador, título, status da conexão, cronômetro e link **Abrir LIVE no TikTok**. No computador, o gráfico ocupa a largura da janela e o chat, as métricas da sessão e os eventos aparecem lado a lado. No celular, a navegação inferior alterna entre **Resumo**, **Chat**, **Sessão** e **Eventos**. O resumo mostra o gráfico e as últimas atividades. Cada aba de detalhes aproveita o espaço do gráfico. O chat oferece filtro, pausa de rolagem e limpeza local. Presentes, apoiadores e batalhas PK aparecem conforme a cobertura da fonte.
+O painel começa com criador, título, status da conexão, cronômetro e link **Abrir LIVE no TikTok**. No computador, o chat ocupa uma coluna inteira à direita. À esquerda ficam os números principais, o gráfico e, abaixo, as métricas da sessão e os eventos. O painel usa a paleta escura da tela inicial. No celular, a navegação inferior alterna entre **Resumo**, **Chat**, **Sessão** e **Eventos**. O resumo mostra o gráfico e as últimas atividades. Cada aba de detalhes aproveita o espaço do gráfico. O chat oferece filtro, pausa de rolagem e limpeza local. Presentes, apoiadores e batalhas PK aparecem conforme a cobertura da fonte.
 
 ## Integrações avaliadas
 
