@@ -6,9 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createQuota } from '../apps/server/quota.ts';
 import { normalizeHandle, validHandle } from '../apps/handle.ts';
+import { reconnectAfterServerClose } from '../apps/reconnect.ts';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { Server } from 'socket.io';
 import { io } from 'socket.io-client';
 
 async function findFreePort() {
@@ -239,4 +242,35 @@ test('descarta a sala após a saída do último observador', { timeout: 15000 },
   assert.equal(snapshot.status, 'connecting');
   assert.equal(snapshot.chat.length, 0);
   assert.equal(getOutput().split('fixture-euler-open').length - 1, 2);
+});
+
+test('painel reconecta sozinho depois que o servidor reinicia', { timeout: 20_000 }, async t => {
+  async function listen(port) {
+    const http = createHttpServer();
+    const server = new Server(http);
+    http.listen(port, '127.0.0.1');
+    await once(http, 'listening');
+    return { server, port: http.address().port };
+  }
+  const first = await listen(0);
+  const client = io('http://127.0.0.1:' + first.port, { autoConnect: false });
+  const stopReconnect = reconnectAfterServerClose(client);
+  t.after(() => { stopReconnect(); client.close(); });
+  const connected = once(client, 'connect');
+  client.connect();
+  await connected;
+
+  const disconnected = once(client, 'disconnect');
+  first.server.disconnectSockets(true);
+  assert.equal((await disconnected)[0], 'io server disconnect');
+  await first.server.close();
+  // Mantém o servidor fora do ar durante a primeira tentativa de reconexão.
+  await delay(3000);
+  assert.equal(client.connected, false);
+
+  const reconnected = once(client, 'connect');
+  const second = await listen(first.port);
+  t.after(() => second.server.close());
+  await reconnected;
+  assert.equal(client.connected, true);
 });

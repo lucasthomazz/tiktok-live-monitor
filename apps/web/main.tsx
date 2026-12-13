@@ -1,4 +1,5 @@
 import { applyUpdate, type SnapshotUpdate } from '../updates.ts'
+import { reconnectAfterServerClose } from '../reconnect.ts'
 import { normalizeHandle, validHandle } from '../handle.ts'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -369,6 +370,7 @@ function App() {
       setSnapshot(current => current?.status === 'live' ? { ...current, status: 'reconnecting' } : current)
     }
     socket.on('disconnect', onDisconnect)
+    const stopReconnect = reconnectAfterServerClose(socket)
     socket.on('connect_error', onDisconnect)
     socket.on('monitor:state', (incoming: Snapshot) => {
       if (incoming.handle !== active.current) return
@@ -382,7 +384,7 @@ function App() {
       setSnapshot(current => current?.handle === incoming.handle ? applyUpdate(current, incoming) : current)
     })
     socket.connect()
-    return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null }
+    return () => { stopReconnect(); socket.removeAllListeners(); socket.disconnect(); socketRef.current = null }
   }, [])
 
   function clearCurrent() {
