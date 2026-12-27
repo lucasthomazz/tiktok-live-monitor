@@ -40,3 +40,7 @@ Revisão de 28/11/2026. Escopo de código, interface, integração Euler, armaze
 - A simulação local de sete segundos, com 30 clientes em três salas e listas de 200 itens, caiu de 80,8 MB para 5,24 MB de payload JSON agregado, redução de aproximadamente 94%. Pico medido do processo após o ajuste de aproximadamente 150 MiB de RSS. A contagem exclui a sobrecarga do protocolo e a simulação não representa um ensaio prolongado em produção.
 - Validação do @ compartilhada, recursos gráficos antigos removidos e dependências de frontend movidas para o build. A pasta de dependências do contêiner caiu de 242 MiB para 68 MiB. A versão publicada é identificada no health pelo hash de código, assets compilados, lockfile e configuração versionável da imagem. Esta auditoria descreve o código operacional que foi sincronizado com o repositório privado.
 - Seguimentos, compartilhamentos e PK continuam dependentes de eventos confirmados do Euler. O contrato público consultado não exemplifica os frames necessários para ativar esses indicadores com segurança.
+
+## Dependências em 27/12/2026
+
+- `axios` passou de 1.21.1 para 1.23.0, trazida por `tiktok-live-connector`. A versão anterior aceitava endereços absolutos quando `baseURL` era só uma barra. O código do projeto não importa `axios` diretamente.
