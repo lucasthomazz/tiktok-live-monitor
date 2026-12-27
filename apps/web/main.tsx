@@ -482,6 +482,7 @@ function App() {
               <li><span className="tile" data-metric="presentes"><Gift size={16} aria-hidden="true" /></span>Presentes</li>
             </ul>}
           </m.section></LazyMotion>
+          <a className="hero-credit" href="https://tedyhub.com/">Um projeto da TedyHub</a>
         </main>}
     </div>
   </>
